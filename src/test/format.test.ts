@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmt } from "@/lib/demo-data";
+import { fmt } from "@/lib/domain";
 import { displayDateToIso, formatDate, maskDateInput } from "@/lib/format";
 
 describe("display formatting", () => {

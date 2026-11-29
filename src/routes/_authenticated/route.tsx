@@ -1,5 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/app/AppShell";
+import { CompanyProvider } from "@/lib/company";
+import { LedgerProvider } from "@/lib/ledger-context";
 import { checkOwnerAccess } from "@/lib/auth-access";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -23,8 +25,8 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <CompanyProvider><AppShell>
+      <LedgerProvider><Outlet /></LedgerProvider>
+    </AppShell></CompanyProvider>
   );
 }

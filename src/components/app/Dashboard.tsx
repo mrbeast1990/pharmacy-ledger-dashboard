@@ -1,7 +1,8 @@
+import { useLedger } from "@/lib/ledger-context";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, FileText, Plus, Receipt, TrendingUp, WalletCards } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { fmt, ledger, pharmacies, summaries, type Pharmacy } from "@/lib/demo-data";
+import { fmt, type Pharmacy } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import { Card, StatusPill, btnCls, btnOutline, type AccountStatus } from "./states";
 
@@ -22,7 +23,8 @@ function statusLabel(status: AccountStatus) {
 
 export function Dashboard() {
   const { companyId, company } = useCompany();
-  const summary = summaries[companyId];
+  const { pharmacies, ledger, summary } = useLedger();
+
   const companyPharmacies = pharmacies.filter((pharmacy) => pharmacy.companyId === companyId);
   const pharmacyIds = new Set(companyPharmacies.map((pharmacy) => pharmacy.id));
   const entries = ledger.filter((entry) => pharmacyIds.has(entry.pharmacyId));

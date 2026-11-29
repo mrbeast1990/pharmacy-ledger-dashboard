@@ -1,15 +1,19 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Building2, Save } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { demoSubmit, pharmacies } from "@/lib/demo-data";
+import { createEntry, useRefresh } from "@/lib/data";
+import { useLedger } from "@/lib/ledger-context";
 import { DateField } from "./DateField";
 import { Card, EmptyState, Field, FilePicker, StatusBanner, btnCls, inputCls, type SubmitStatus } from "./states";
 
-/** نموذج موحّد للفاتورة والسداد. Codex: مرّر onSubmit حقيقياً بدل demoSubmit. */
-export function EntryForm({ kind, initialPharmacyId, onSubmit = demoSubmit }: {
+/** نموذج موحّد متصل بخدمة الفواتير والسدادات. */
+export function EntryForm({ kind, initialPharmacyId, onSubmit }: {
   kind: "invoice" | "payment"; initialPharmacyId?: string; onSubmit?: (data: FormData) => Promise<unknown>;
 }) {
   const { companyId, company } = useCompany();
+  const { pharmacies } = useLedger();
+  const refresh = useRefresh();
+  const requestId = useRef(crypto.randomUUID());
   const list = pharmacies.filter((p) => p.companyId === companyId);
   const [status, setStatus] = useState<SubmitStatus>({ state: "idle" });
   const isInv = kind === "invoice";
@@ -18,13 +22,17 @@ export function EntryForm({ kind, initialPharmacyId, onSubmit = demoSubmit }: {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     fd.set("companyId", companyId);
     setStatus({ state: "pending" });
     try {
-      await onSubmit(fd);
+      if (onSubmit) await onSubmit(fd);
+      else await createEntry(kind, requestId.current, companyId, fd);
+      requestId.current = crypto.randomUUID();
+      await refresh(companyId);
       setStatus({ state: "success", message: isInv ? "تم حفظ الفاتورة وظهرت في حساب الصيدلية." : "تم حفظ السداد وخُصم من حساب الصيدلية." });
-      e.currentTarget?.reset();
+      form.reset();
     } catch (err) {
       setStatus({ state: "error", message: err instanceof Error ? err.message : "تعذّر الحفظ." });
     }
@@ -47,7 +55,7 @@ export function EntryForm({ kind, initialPharmacyId, onSubmit = demoSubmit }: {
           </select>
         </Field>
         <Field label={isInv ? "قيمة الفاتورة" : "قيمة السداد"} note={isInv ? "تزيد المطلوب من الصيدلية." : "تُخصم من حساب الصيدلية مباشرة، دون ربط بفاتورة محددة."}>
-          <input name="amount" type="number" min="0.01" step="0.01" required dir="ltr" className={`${inputCls} text-left tabular-nums`} />
+          <input name="amount" type="number" min="0.001" step="0.001" required dir="ltr" className={`${inputCls} text-left tabular-nums`} />
         </Field>
         <Field label={isInv ? "صورة الفاتورة الأصلية أو الملف المصمم" : "صورة قسيمة السداد"} note="صورة أو PDF، مرجع فقط.">
           <FilePicker name="attachment" accept="image/*,application/pdf" />

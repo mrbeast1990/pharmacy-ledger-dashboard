@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { CompanyProvider } from "../lib/company";
+
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -115,7 +115,8 @@ function RootComponent() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      if (event === "SIGNED_OUT") { void queryClient.cancelQueries(); queryClient.clear(); }
+      else queryClient.invalidateQueries();
     });
     return () => subscription.unsubscribe();
   }, [queryClient, router]);
@@ -123,9 +124,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CompanyProvider>
-        <Outlet />
-      </CompanyProvider>
+      <Outlet />
     </QueryClientProvider>
   );
 }

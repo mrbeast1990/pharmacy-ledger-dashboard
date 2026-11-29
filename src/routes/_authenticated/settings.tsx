@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Save, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useCompany } from "@/lib/company";
-import { companies, type CompanyId, type CompanySettings } from "@/lib/demo-data";
+import { companies, type CompanyId, type CompanySettings } from "@/lib/domain";
 import { Card, CompanyAvatar, Field, FilePicker, btnCls, btnOutline, inputCls } from "@/components/app/states";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -34,17 +34,21 @@ function Settings() {
 function SettingsForm({ companyId, initial }: { companyId: CompanyId; initial: CompanySettings }) {
   const { saveSettings } = useCompany();
   const [s, setS] = useState(initial);
+  const [logo, setLogo] = useState<File>();
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   const set = (k: keyof CompanySettings, v: string | null) => { setS({ ...s, [k]: v }); setSaved(false); };
 
   function onLogo(f?: File) {
     if (!f) return;
+    setLogo(f);
     const r = new FileReader();
     r.onload = () => set("logoUrl", String(r.result));
     r.readAsDataURL(f);
   }
 
-  function submit(e: FormEvent) { e.preventDefault(); saveSettings(companyId, s); setSaved(true); }
+  async function submit(e: FormEvent) { e.preventDefault(); setPending(true); setSaved(false); setError(""); try { const savedSettings = await saveSettings(companyId, s, logo); setS({ ...savedSettings, logoUrl: s.logoUrl }); setLogo(undefined); setSaved(true); } catch(e) { setError((e as Error).message); } finally { setPending(false); } }
 
   return (
     <section data-company={companyId}>
@@ -61,15 +65,16 @@ function SettingsForm({ companyId, initial }: { companyId: CompanyId; initial: C
           <Field label="شعار الشركة" note="تظهر المعاينة فور اختيار الصورة.">
             <div className="flex flex-wrap items-center gap-3">
               <FilePicker accept="image/*" onChange={onLogo} />
-              {s.logoUrl && <button type="button" className={btnOutline} onClick={() => set("logoUrl", null)}><Trash2 className="h-4 w-4" aria-hidden="true" />إزالة الشعار</button>}
+              {s.logoUrl && <button type="button" className={btnOutline} onClick={() => { setLogo(undefined); setS({ ...s, logoUrl: null, logoId: null }); setSaved(false); }}><Trash2 className="h-4 w-4" aria-hidden="true" />إزالة الشعار</button>}
             </div>
           </Field>
           <Field label="اسم الشركة"><input value={s.name} onChange={(e) => set("name", e.target.value)} required className={inputCls} /></Field>
           <Field label="العنوان"><input value={s.address} onChange={(e) => set("address", e.target.value)} className={inputCls} /></Field>
           <Field label="الهاتف"><input value={s.phone} onChange={(e) => set("phone", e.target.value)} type="tel" dir="ltr" className={`${inputCls} text-left tabular-nums`} /></Field>
           <Field label="ملاحظات الفاتورة"><textarea value={s.invoiceNotes} onChange={(e) => set("invoiceNotes", e.target.value)} rows={4} className={inputCls} /></Field>
+          {error && <p role="alert">{error}</p>}
           {saved && <div role="status" className="rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-sm font-semibold text-success">تم حفظ الإعدادات.</div>}
-          <button className={btnCls}><Save className="h-4 w-4" aria-hidden="true" />حفظ الإعدادات</button>
+          <button disabled={pending} className={btnCls}><Save className="h-4 w-4" aria-hidden="true" />حفظ الإعدادات</button>
         </form>
       </Card>
     </section>

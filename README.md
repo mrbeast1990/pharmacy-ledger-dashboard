@@ -1,5 +1,7 @@
 # Pharmacy Ledger Dashboard
 
+Phase 1 implementation and activation: [docs/PHASE1.md](docs/PHASE1.md). The sections below describe the original Lovable UI handoff; production routes now use Supabase and require project configuration. No demo accounts or financial records are seeded. Target: Lovable Cloud in PHARMACY-LEDGER-DASHBOARD only. [Cloud setup steps](docs/LOVABLE-CLOUD-SETUP.md); schema/migrations remain on hold.
+
 Lovable: الواجهات وتجربة الاستخدام فقط
 
 استخدم هذا القسم لتصميم الواجهات دون إنشاء منطق مالي مستقل أو قاعدة بيانات نهائية. اعرض بيانات تجريبية واضحة، مع الحفاظ على أسماء الحقول ومعانيها في القسم الثاني حتى يستطيع Codex توصيل الواجهة دون إعادة تفسيرها.

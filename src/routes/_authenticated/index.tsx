@@ -1,8 +1,9 @@
+import { useLedger } from "@/lib/ledger-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { demoSubmit, fmt, pharmacies, type Pharmacy } from "@/lib/demo-data";
+import { fmt, type Pharmacy } from "@/lib/domain";
 import { Dashboard } from "@/components/app/Dashboard";
 import { Card, EmptyState, StatusBanner, StatusPill, btnCls, inputCls, type AccountStatus, type SubmitStatus } from "@/components/app/states";
 
@@ -22,15 +23,21 @@ function statusFor(pharmacy: Pharmacy): AccountStatus {
   return pharmacy.totalPaid > 0 ? "partial" : "remaining";
 }
 
+import { addPharmacy, useRefresh } from "@/lib/data";
 function Pharmacies() {
+  const refresh = useRefresh();
+  const requestId = useRef(crypto.randomUUID());
   const { companyId, company } = useCompany();
+  const { pharmacies } = useLedger();
   const list = pharmacies.filter((p) => p.companyId === companyId);
   const [status, setStatus] = useState<SubmitStatus>({ state: "idle" });
 
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
+    const name = String(new FormData(form).get("name") ?? "");
     setStatus({ state: "pending" });
-    try { await demoSubmit(); setStatus({ state: "success", message: "تمت إضافة الحساب." }); }
+    try { await addPharmacy(companyId, requestId.current, name); requestId.current = crypto.randomUUID(); form.reset(); await refresh(companyId); setStatus({ state: "success", message: "تمت إضافة الحساب." }); }
     catch (err) { setStatus({ state: "error", message: (err as Error).message }); }
   }
 

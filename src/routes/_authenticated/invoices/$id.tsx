@@ -1,7 +1,10 @@
+import { useState } from "react";
+import { openAttachment, replaceAttachment, useRefresh } from "@/lib/data";
+import { useLedger } from "@/lib/ledger-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, FileText, Paperclip } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { fmt, ledger, pharmacies } from "@/lib/demo-data";
+import { fmt } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import { Card, EmptyState, FilePicker, btnOutline } from "@/components/app/states";
 
@@ -17,10 +20,20 @@ export const Route = createFileRoute("/_authenticated/invoices/$id")({
 function InvoiceDetail() {
   const { id } = Route.useParams();
   const { companyId, company } = useCompany();
+  const { pharmacies, ledger } = useLedger();
+  const refresh = useRefresh();
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const e = ledger.find((x) => x.id === id && x.kind === "invoice");
   const p = e && pharmacies.find((x) => x.id === e.pharmacyId && x.companyId === companyId);
   if (!e || !p) return <EmptyState title={`الفاتورة غير موجودة في ${company.name}`} action={<Link to="/" className={btnOutline}>العودة</Link>} />;
 
+  async function replace(file?: File) {
+    if (!file || !e) return;
+    setPending(true); setError("");
+    try { await replaceAttachment("invoice", companyId, e.id, e.attachmentId, file); await refresh(companyId); }
+    catch(err) { setError((err as Error).message); } finally { setPending(false); }
+  }
   return (
     <div className="space-y-5">
       <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition hover:text-primary"><ArrowRight className="h-4 w-4" aria-hidden="true" />العودة إلى الحسابات</Link>
@@ -45,11 +58,12 @@ function InvoiceDetail() {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border/70 bg-muted/60 p-4">
             <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate" dir="ltr">{e.attachmentName}</span></span>
             <div className="flex flex-wrap gap-2">
-              <button className={btnOutline} disabled title="بانتظار خدمة الملفات">فتح المرفق</button>
-              <FilePicker accept="image/*,application/pdf" />
+              <button className={btnOutline} disabled={pending || !e.attachmentId} onClick={() => { if (e.attachmentId) void openAttachment(companyId, e.attachmentId).catch(err => setError(err.message)); }}>فتح المرفق</button>
+              <FilePicker accept="image/*,application/pdf" onChange={replace} />
             </div>
           </div>
         ) : <EmptyState title="لا يوجد مرفق لهذه الفاتورة" hint="ارفع صورة الفاتورة الأصلية أو الملف المصمم خارج التطبيق." />}
+        {error && <p role="alert">{error}</p>}
         <p className="mt-4 text-xs leading-5 text-muted-foreground">الفاتورة تُصمَّم خارج التطبيق ثم تُرفع هنا. فتح المرفق أو استبداله لا يغيّر قيمة الحساب.</p>
       </Card>
     </div>

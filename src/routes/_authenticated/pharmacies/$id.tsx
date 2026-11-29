@@ -1,7 +1,8 @@
+import { useLedger } from "@/lib/ledger-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowRight, ArrowUpLeft, FilePlus2, Plus } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { fmt, ledger, pharmacies } from "@/lib/demo-data";
+import { fmt } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import { Card, EmptyState, Stat, btnCls, btnOutline } from "@/components/app/states";
 
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_authenticated/pharmacies/$id")({
 function Ledger() {
   const { id } = Route.useParams();
   const { companyId, company } = useCompany();
+  const { pharmacies, ledger } = useLedger();
   const p = pharmacies.find((x) => x.id === id && x.companyId === companyId);
   if (!p) return <EmptyState title={`هذا الحساب غير موجود في ${company.name}`} hint="لكل شركة حساباتها المستقلة." action={<Link to="/" className={btnOutline}>العودة للحسابات</Link>} />;
   const rows = ledger.filter((e) => e.pharmacyId === p.id);

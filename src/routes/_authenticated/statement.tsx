@@ -1,8 +1,10 @@
+import { useLedger } from "@/lib/ledger-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Calculator, ChevronLeft } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { useState } from "react";
-import { computeCommission, fmt, ledger, pharmacies, summaries, type Pharmacy } from "@/lib/demo-data";
+import { calculateCommission } from "@/lib/data";
+import { useRef, useState } from "react";
+import { fmt, type Pharmacy } from "@/lib/domain";
 import { DateField } from "@/components/app/DateField";
 import { Card, EmptyState, Field, Stat, StatusPill, btnCls, type AccountStatus } from "@/components/app/states";
 
@@ -22,12 +24,22 @@ function statusFor(pharmacy: Pharmacy): AccountStatus {
 
 function Statement() {
   const { companyId, company } = useCompany();
-  const s = summaries[companyId];
+  const { pharmacies, summary } = useLedger();
+  const s = summary;
   const list = pharmacies.filter((p) => p.companyId === companyId);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [result, setResult] = useState<{ collected: number; commission: number } | null>(null);
-  const ids = new Set(list.map((p) => p.id));
+  const request = useRef(0);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  async function calculate() {
+    const current = ++request.current;
+    setPending(true); setError(""); setResult(null);
+    try { const value = await calculateCommission(companyId, from, to); if (current === request.current) setResult(value); }
+    catch (e) { if (current === request.current) setError((e as Error).message); }
+    finally { setPending(false); }
+  }
 
   return (
     <div className="space-y-6">
@@ -55,12 +67,13 @@ function Statement() {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
-            <Field label="من تاريخ"><DateField value={from} onChange={(value) => { setFrom(value); setResult(null); }} /></Field>
-            <Field label="إلى تاريخ"><DateField value={to} onChange={(value) => { setTo(value); setResult(null); }} /></Field>
-            <button type="button" className={`${btnCls} print:hidden`} onClick={() => setResult(computeCommission(ledger.filter((e) => ids.has(e.pharmacyId)), from || undefined, to || undefined))}>
+            <Field label="من تاريخ"><DateField value={from} onChange={(value) => { request.current++; setFrom(value); setResult(null); }} /></Field>
+            <Field label="إلى تاريخ"><DateField value={to} onChange={(value) => { request.current++; setTo(value); setResult(null); }} /></Field>
+            <button type="button" className={`${btnCls} print:hidden`} disabled={pending} onClick={() => void calculate()}>
               <Calculator className="h-4 w-4" aria-hidden="true" />احسب العمولة
             </button>
           </div>
+          {error && <p role="alert">{error}</p>}
           {result && (
             <div className="rounded-xl border border-border/70 bg-muted/70 p-4 text-sm leading-7">
               المحصل في الفترة: <b className="tabular-nums">{fmt(result.collected)}</b>
