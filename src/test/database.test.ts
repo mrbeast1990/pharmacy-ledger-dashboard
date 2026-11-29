@@ -360,4 +360,21 @@ describe.sequential("actual Phase 1 SQL", () => {
       ),
     ).rejects.toThrow(/unique/);
   });
+  it("assigns independent D and Y sequences without rewriting existing invoice numbers", async () => {
+    const insert = (company: string, pharmacy: string) =>
+      `insert into invoices(id,company_id,pharmacy_id,reference,amount,document_date) values(gen_random_uuid(),'${company}','${pharmacy}','',1,'2026-12-05') returning reference`;
+    expect((await rows(insert("delta", delta)))[0]?.["reference"]).toBe("D0001");
+    expect((await rows(insert("yafa", yafa)))[0]?.["reference"]).toBe("Y0001");
+    expect((await rows(insert("delta", delta)))[0]?.["reference"]).toBe("D0002");
+    expect(
+      (await rows(`select reference from invoices where id='${invoice}'`))[0]?.["reference"],
+    ).toBe("D-1-FIXED");
+  });
+  it("rejects a duplicate of an automatically generated company invoice number", async () => {
+    await expect(
+      pg.exec(
+        `insert into invoices(id,company_id,pharmacy_id,reference,amount,document_date) values(gen_random_uuid(),'delta','${delta}','D0002',1,'2026-12-05')`,
+      ),
+    ).rejects.toThrow(/unique/);
+  });
 });

@@ -64,6 +64,35 @@ create table public.invoices (
   foreign key(attachment_id,company_id) references public.attachments(id,company_id),
   unique(company_id,reference)
 );
+
+create sequence public.delta_invoice_reference_seq as bigint start with 1;
+create sequence public.yafa_invoice_reference_seq as bigint start with 1;
+do $migration$
+declare delta_max bigint; yafa_max bigint;
+begin
+  select coalesce(max(substring(reference from 2)::bigint),0) into delta_max
+  from public.invoices where company_id='delta' and reference ~ '^D[0-9]+$';
+  select coalesce(max(substring(reference from 2)::bigint),0) into yafa_max
+  from public.invoices where company_id='yafa' and reference ~ '^Y[0-9]+$';
+  perform setval('public.delta_invoice_reference_seq',greatest(delta_max,1),delta_max > 0);
+  perform setval('public.yafa_invoice_reference_seq',greatest(yafa_max,1),yafa_max > 0);
+end $migration$;
+create function public.assign_invoice_reference() returns trigger language plpgsql security definer
+set search_path = '' as $function$
+begin
+  if new.reference is null or btrim(new.reference) = '' then
+    case new.company_id
+      when 'delta' then new.reference := 'D' || lpad(nextval('public.delta_invoice_reference_seq')::text,4,'0');
+      when 'yafa' then new.reference := 'Y' || lpad(nextval('public.yafa_invoice_reference_seq')::text,4,'0');
+      else raise exception 'Unknown invoice company';
+    end case;
+  end if;
+  return new;
+end $function$;
+revoke all on function public.assign_invoice_reference() from public;
+create trigger invoice_reference_auto before insert on public.invoices
+for each row execute function public.assign_invoice_reference();
+
 create table public.payments (
   id uuid primary key,
   company_id text not null references public.companies,

@@ -47,7 +47,6 @@ export function EntryForm({ kind, initialPharmacyId, onSubmit }: {
           <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">الشركة: <b className="font-extrabold text-foreground">{company.name}</b></p>
         </div>
-        {isInv && <Field label="رقم الفاتورة"><input name="invoiceNumber" required className={`${inputCls} tabular-nums`} /></Field>}
         <Field label="الصيدلية">
           <select name="pharmacyId" required defaultValue={initialPharmacyId ?? ""} className={inputCls}>
             <option value="" disabled>اختر الصيدلية</option>

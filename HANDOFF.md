@@ -14,7 +14,7 @@
 |---|---|
 | `/` | لوحة الملخص، قائمة الصيدليات وإضافة حساب (name) |
 | `/pharmacies/$id` | الدفتر: الإجماليات والحركات وأثرها |
-| `/invoices/new?pharmacy=` | invoiceNumber, pharmacyId, amount, attachment, documentDate, entryDate(تلقائي) |
+| `/invoices/new?pharmacy=` | pharmacyId, amount, attachment, documentDate, entryDate(تلقائي). رقم الفاتورة تلقائي من قاعدة البيانات: D0001 لدلتا وY0001 ليافا، بتسلسل مستقل وفريد لكل شركة دون تغيير الأرقام القديمة |
 | `/invoices/$id` | تفاصيل الفاتورة والمرفق (عرض/استبدال، لا يغيّر القيمة) |
 | `/payments/new?pharmacy=` | pharmacyId, amount, attachment, documentDate, entryDate(تلقائي), receiptNumber(اختياري) |
 | `/statement` | ملخص الشركة وكشف كل صيدلية، وليافا: فترة (من/إلى) وزر «احسب العمولة» |

@@ -166,12 +166,11 @@ export async function createEntry(
   const amount = moneyInput(String(fd.get("amount") ?? ""));
   const date = String(fd.get("documentDate") ?? "");
   const pharmacyId = String(fd.get("pharmacyId") ?? "");
-  const reference = String(
-    fd.get(kind === "invoice" ? "invoiceNumber" : "receiptNumber") ?? "",
-  ).trim();
+  // Invoice numbers are assigned atomically by the database for each company.
+  const reference = kind === "invoice" ? "" : String(fd.get("receiptNumber") ?? "").trim();
   if (!validDate(date)) throw new Error("اختر تاريخ مستند صحيحاً.");
-  if (!pharmacyId || (kind === "invoice" && !reference) || reference.length > 100)
-    throw new Error("أكمل الصيدلية والرقم الصحيح (حتى ١٠٠ حرف).");
+  if (!pharmacyId || reference.length > 100)
+    throw new Error("اختر الصيدلية، وتأكد أن الرقم لا يتجاوز ١٠٠ حرف.");
   // A stable UUID survives failed requests in the mounted form. A confirmed existing
   // record is a successful retry, never a second insert or an implicit edit.
   const table = kind === "invoice" ? "invoices" : "payments";
@@ -186,7 +185,7 @@ export async function createEntry(
     const p = previous.data;
     if (
       p.pharmacy_id !== pharmacyId ||
-      p.reference !== reference ||
+      (kind === "payment" && p.reference !== reference) ||
       Number(p.amount) !== Number(amount) ||
       p.document_date !== date
     )

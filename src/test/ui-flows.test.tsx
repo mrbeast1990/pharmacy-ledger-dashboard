@@ -67,12 +67,11 @@ describe("existing UI connected to real operations", () => {
   it("reports failed invoice save and preserves entered fields without claiming success", async () => {
     state.create.mockRejectedValue(new Error("Database unavailable"));
     const { container } = render(<EntryForm kind="invoice" />);
-    fireEvent.change(screen.getByLabelText("رقم الفاتورة"), { target: { value: "TEST-1" } });
+    expect(screen.queryByLabelText("رقم الفاتورة")).toBeNull();
     const amount = container.querySelector<HTMLInputElement>('input[name="amount"]')!;
     fireEvent.change(amount, { target: { value: "10.125" } });
     fireEvent.submit(container.querySelector("form")!);
     await screen.findByText(/Database unavailable/);
-    expect(screen.getByLabelText("رقم الفاتورة")).toHaveValue("TEST-1");
     expect(amount).toHaveValue(10.125);
     expect(screen.queryByText(/تم حفظ الفاتورة/)).toBeNull();
     expect(state.refresh).not.toHaveBeenCalled();
@@ -80,7 +79,7 @@ describe("existing UI connected to real operations", () => {
   it("resets invoice fields and refreshes only after confirmed success", async () => {
     state.create.mockResolvedValue(undefined);
     const { container } = render(<EntryForm kind="invoice" />);
-    fireEvent.change(screen.getByLabelText("رقم الفاتورة"), { target: { value: "TEST-2" } });
+    expect(screen.queryByLabelText("رقم الفاتورة")).toBeNull();
     fireEvent.submit(container.querySelector("form")!);
     await screen.findByText(/تم حفظ الفاتورة/);
     expect(state.create).toHaveBeenCalledWith(
@@ -90,6 +89,9 @@ describe("existing UI connected to real operations", () => {
       expect.any(FormData),
     );
     expect(state.refresh).toHaveBeenCalledWith("yafa");
-    expect(screen.getByLabelText("رقم الفاتورة")).toHaveValue("");
+    const submitted = state.create.mock.calls[0]?.[3];
+    expect(submitted).toBeInstanceOf(FormData);
+    expect((submitted as FormData).get("invoiceNumber")).toBeNull();
+    expect(screen.queryByLabelText("رقم الفاتورة")).toBeNull();
   });
 });

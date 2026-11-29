@@ -33,6 +33,8 @@ The client already reads `VITE_SUPABASE_URL` with `VITE_SUPABASE_PUBLISHABLE_KEY
 
 The proposed database allows the owner to edit invoice/payment amount, document date, pharmacy within the same company, reference, notes, and attachment. Record ID, company ID, and automatic entry timestamp cannot change. Each update increments a server-managed version and records before/after JSON with actor and time in `audit_log`.
 
+New invoice numbers are assigned by a database trigger from independent sequences: `D0001`, `D0002`, ... for Delta and `Y0001`, `Y0002`, ... for Yafa. Blank references on insert are replaced atomically; each sequence starts after the highest existing matching number, and existing references such as `A337` are not rewritten.
+
 Deletion is `UPDATE ... SET is_deleted=true`. The row remains in its base table and receives server-generated `deleted_at` and `deleted_by`. The audit event is `SOFT_DELETE`, retaining complete old/new values. Archived rows are excluded from ledger views, snapshots, balances, and commission; they remain available to the owner for audit inspection. Hard DELETE is not granted. Archived records cannot be edited or restored in this phase. Invoice numbers remain unique per company, including archived records.
 
 The client should include the last loaded `version` in edit/delete conditions and treat zero updated rows as a conflict. Replacing an attachment keeps previous private objects available through audit history. Settings retain their existing version checks. Edit/delete controls and notes fields are still pending UI implementation; the SQL proposal alone does not make those controls available.
