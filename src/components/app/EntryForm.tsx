@@ -4,7 +4,8 @@ import { useCompany } from "@/lib/company";
 import { createEntry, useRefresh } from "@/lib/data";
 import { useLedger } from "@/lib/ledger-context";
 import { DateField } from "./DateField";
-import { Card, EmptyState, Field, FilePicker, StatusBanner, btnCls, inputCls, type SubmitStatus } from "./states";
+import { PharmacyPicker } from "./PharmacyPicker";
+import { Card, Field, FilePicker, StatusBanner, btnCls, inputCls, type SubmitStatus } from "./states";
 
 /** نموذج موحّد متصل بخدمة الفواتير والسدادات. */
 export function EntryForm({ kind, initialPharmacyId, onSubmit }: {
@@ -38,7 +39,6 @@ export function EntryForm({ kind, initialPharmacyId, onSubmit }: {
     }
   }
 
-  if (!list.length) return <EmptyState title={`لا توجد حسابات صيدليات في ${company.name} بعد`} hint="أضف حساباً من الصفحة الرئيسية أولاً." />;
   const pending = status.state === "pending";
   return (
     <Card className="max-w-2xl">
@@ -47,12 +47,8 @@ export function EntryForm({ kind, initialPharmacyId, onSubmit }: {
           <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">الشركة: <b className="font-extrabold text-foreground">{company.name}</b></p>
         </div>
-        <Field label="الصيدلية">
-          <select name="pharmacyId" required defaultValue={initialPharmacyId ?? ""} className={inputCls}>
-            <option value="" disabled>اختر الصيدلية</option>
-            {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </Field>
+        <PharmacyPicker key={companyId} companyId={companyId} companyName={company.name} pharmacies={list}
+          {...(initialPharmacyId ? { initialPharmacyId } : {})} />
         <Field label={isInv ? "قيمة الفاتورة" : "قيمة السداد"} note={isInv ? "تزيد المطلوب من الصيدلية." : "تُخصم من حساب الصيدلية مباشرة، دون ربط بفاتورة محددة."}>
           <input name="amount" type="number" min="0.001" step="0.001" required dir="ltr" className={`${inputCls} text-left tabular-nums`} />
         </Field>

@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   companyId: "yafa" as CompanyId,
   calculate: vi.fn(),
   create: vi.fn(),
+  add: vi.fn(),
   refresh: vi.fn(),
 }));
 vi.mock("@/lib/company", () => ({
@@ -14,6 +15,7 @@ vi.mock("@/lib/company", () => ({
 vi.mock("@/lib/data", () => ({
   calculateCommission: state.calculate,
   createEntry: state.create,
+  addPharmacy: state.add,
   useRefresh: () => state.refresh,
   useSnapshot: () => ({
     isPending: false,
