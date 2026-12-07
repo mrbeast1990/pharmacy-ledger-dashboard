@@ -8,11 +8,42 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    plugins: [
+      VitePWA({
+        strategies: "generateSW",
+        registerType: "autoUpdate",
+        injectRegister: null,
+        manifest: false,
+        filename: "sw.js",
+        outDir: "dist/client",
+        devOptions: { enabled: false },
+        workbox: {
+          navigateFallback: null,
+          globPatterns: ["assets/**/*.{js,css,woff2}", "*.png", "favicon.ico"],
+          runtimeCaching: [
+            {
+              // Pages only, same origin; never auth/OAuth or API paths.
+              urlPattern: ({ request, url }) =>
+                request.mode === "navigate" &&
+                url.origin === self.location.origin &&
+                !url.pathname.startsWith("/~oauth") &&
+                !url.pathname.startsWith("/api") &&
+                !url.pathname.startsWith("/_serverFn") &&
+                !url.pathname.startsWith("/auth"),
+              handler: "NetworkFirst",
+            },
+          ],
+        },
+      }),
+    ],
   },
 });

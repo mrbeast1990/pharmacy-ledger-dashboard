@@ -52,7 +52,25 @@ function Ledger() {
             <h2 className="flex items-center gap-2 text-lg font-extrabold"><FilePlus2 className="h-5 w-5 text-primary" aria-hidden="true" />حركات الحساب</h2>
             <p className="mt-1 text-xs text-muted-foreground">الفاتورة تزيد المطلوب، والسداد يخفضه.</p>
           </div>
-          <div className="overflow-x-auto">
+          <ul className="divide-y divide-border/70 md:hidden" aria-label="حركات الحساب">{rows.map((e) => {
+            const inv = e.kind === "invoice";
+            return (
+              <li key={e.id} className="space-y-2 p-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="inline-flex shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-foreground">{inv ? "فاتورة" : "سداد"}</span>
+                    <span className="min-w-0 truncate font-semibold">{inv ? <Link to="/invoices/$id" params={{ id: e.id }} className="text-primary">{e.reference}</Link> : e.reference}</span>
+                  </div>
+                  <span className="font-extrabold tabular-nums">{fmt(e.amount)}</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className={`inline-flex items-center gap-1.5 font-semibold ${inv ? "text-foreground" : "text-success"}`}>{inv ? <ArrowUpLeft className="h-4 w-4" aria-hidden="true" /> : <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />}{inv ? "يزيد المطلوب" : "يخفض المطلوب"}</span>
+                  <span className="text-muted-foreground tabular-nums"><time>{formatDate(e.date)}</time>{e.runningBalance != null ? <> · {fmt(e.runningBalance)}</> : null}</span>
+                </div>
+              </li>
+            );
+          })}</ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[880px] text-sm">
               <thead className="bg-muted/70 text-xs text-muted-foreground"><tr>
                 <th className="p-4 text-start font-bold">النوع</th><th className="p-4 text-start font-bold">المرجع</th><th className="p-4 text-start font-bold">المبلغ</th>

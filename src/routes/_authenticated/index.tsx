@@ -68,7 +68,24 @@ function Pharmacies() {
         </Card>
 
         {list.length === 0 ? <EmptyState title="لا توجد حسابات صيدليات بعد" hint="أضف أول صيدلية باسمها لتظهر هنا." /> : (
-          <Card className="overflow-hidden p-0">
+          <>
+          <ul className="space-y-3 md:hidden" aria-label="حسابات الصيدليات">{list.map((p) => {
+            const accountStatus = statusFor(p);
+            return (
+              <li key={p.id} className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <Link to="/pharmacies/$id" params={{ id: p.id }} className="min-w-0 truncate font-bold text-foreground">{p.name}</Link>
+                  <StatusPill status={accountStatus}>{accountStatus === "paid" ? "مدفوع" : accountStatus === "partial" ? "جزئي" : "متبقي"}</StatusPill>
+                </div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                  <div><dt>المفوتر</dt><dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">{fmt(p.totalInvoiced)}</dd></div>
+                  <div><dt>المسدد</dt><dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">{fmt(p.totalPaid)}</dd></div>
+                  <div><dt>المتبقي</dt><dd className="mt-1 text-sm font-extrabold text-debt tabular-nums">{fmt(p.remaining)}</dd></div>
+                </dl>
+              </li>
+            );
+          })}</ul>
+          <Card className="hidden overflow-hidden p-0 md:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-sm">
                 <thead className="bg-muted/70 text-xs text-muted-foreground">
@@ -95,6 +112,7 @@ function Pharmacies() {
               </table>
             </div>
           </Card>
+          </>
         )}
       </section>
     </div>
