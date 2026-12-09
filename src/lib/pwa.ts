@@ -8,6 +8,7 @@ function isRefusedContext(): boolean {
   const label = host.split(".")[0] ?? "";
   const previewDomain = /\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(host);
   if (previewDomain && /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(label)) return true;
+  if (previewDomain && /^live--[0-9a-f-]{36}(?:-thr[_-][a-z0-9]+)?$/.test(label) && host.split(".").length === 4) return true;
   if (previewDomain && /^project--[a-z0-9-]+-dev$/.test(label)) return true;
   if (host === "lovableproject.com" || host.endsWith(".lovableproject.com")) return true;
   if (host === "lovableproject-dev.com" || host.endsWith(".lovableproject-dev.com")) return true;
@@ -26,11 +27,6 @@ export async function setupServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   try {
     if (isRefusedContext()) { await unregisterAppWorkers(); return; }
-    const registration = await navigator.serviceWorker.register(SW_URL, { scope: "/" });
-    try {
-      const cache = await caches.open(`workbox-runtime-${registration.scope}`);
-      const path = window.location.pathname;
-      if (!path.startsWith("/auth") && !(await cache.match(path))) await cache.add(path);
-    } catch { /* ignore */ }
+    await navigator.serviceWorker.register(SW_URL, { scope: "/" });
   } catch { /* ignore */ }
 }

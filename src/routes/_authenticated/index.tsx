@@ -69,7 +69,7 @@ function Pharmacies() {
 
         {list.length === 0 ? <EmptyState title="لا توجد حسابات صيدليات بعد" hint="أضف أول صيدلية باسمها لتظهر هنا." /> : (
           <>
-          <ul className="space-y-3 md:hidden" aria-label="حسابات الصيدليات">{list.map((p) => {
+          <ul className="space-y-3 md:hidden print:hidden" aria-label="حسابات الصيدليات">{list.map((p) => {
             const accountStatus = statusFor(p);
             return (
               <li key={p.id} className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
@@ -85,7 +85,7 @@ function Pharmacies() {
               </li>
             );
           })}</ul>
-          <Card className="hidden overflow-hidden p-0 md:block">
+          <Card className="hidden overflow-hidden p-0 md:block print:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-sm">
                 <thead className="bg-muted/70 text-xs text-muted-foreground">

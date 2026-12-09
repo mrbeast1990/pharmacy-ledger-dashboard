@@ -114,10 +114,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <header data-mobile-header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 px-4 py-3 shadow-xs backdrop-blur md:hidden print:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2 font-extrabold">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <Link to="/" className="flex min-w-0 items-center gap-2 font-extrabold">
             <BookOpenText className="h-5 w-5 text-primary" aria-hidden="true" />
-            <span>دفتر دلتا ويافا</span>
+            <span className="truncate">دفتر دلتا ويافا</span>
           </Link>
           <div className="flex items-center gap-2">
             <button type="button" onClick={switchCompany} aria-label="التبديل بين دلتا الشمال ويافا" className="rounded-full transition hover:opacity-80">
@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="md:pr-20 lg:pr-64 print:pr-0">
-        <main className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 md:pb-10 md:pt-8 xl:px-8 print:max-w-none print:p-0">
+        <main className="mx-auto w-full max-w-[1440px] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-10 md:pt-8 xl:px-8 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

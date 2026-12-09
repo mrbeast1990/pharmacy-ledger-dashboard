@@ -28,20 +28,9 @@ export default defineConfig({
         devOptions: { enabled: false },
         workbox: {
           navigateFallback: null,
-          globPatterns: ["assets/**/*.{js,css,woff2}", "*.png", "favicon.ico"],
-          runtimeCaching: [
-            {
-              // Pages only, same origin; never auth/OAuth or API paths.
-              urlPattern: ({ request, url }) =>
-                request.mode === "navigate" &&
-                url.origin === self.location.origin &&
-                !url.pathname.startsWith("/~oauth") &&
-                !url.pathname.startsWith("/api") &&
-                !url.pathname.startsWith("/_serverFn") &&
-                !url.pathname.startsWith("/auth"),
-              handler: "NetworkFirst",
-            },
-          ],
+          globPatterns: ["assets/**/*.{js,css,woff2}", "*.png", "favicon.png"],
+          // Static assets only: no HTML, API, auth, attachments or financial data caching.
+          runtimeCaching: [],
         },
       }),
     ],

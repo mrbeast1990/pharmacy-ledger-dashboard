@@ -32,3 +32,5 @@ use the editor.
 ## Application architecture
 - Keep protected pages under `src/routes/_authenticated/` and the email/password page at `/auth`; owner checks go through `src/lib/auth-access.ts` and the existing `is_owner` RPC because direct `app_owner` reads are denied.
 - Use the company-keyed shared PharmacyPicker in entry forms and the existing addPharmacy operation for inline creation, so company isolation and retry-safe persistence stay consistent with account creation.
+- Keep PWA registration in `src/lib/pwa.ts` with production, iframe, preview-host and `?sw=off` guards; generate the worker through VitePWA with static-only precaching and no runtime caches so HTML, auth and ledger data are never stored by it.
+- Show mobile account/transaction cards below the same 768px breakpoint as bottom navigation, using the unchanged company-filtered rows and formatters to preserve desktop behaviour and company isolation.
