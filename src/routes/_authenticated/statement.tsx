@@ -10,8 +10,8 @@ import { Card, EmptyState, Field, Stat, StatusPill, btnCls, type AccountStatus }
 
 export const Route = createFileRoute("/_authenticated/statement")({
   head: () => ({ meta: [
-    { title: "كشف الحساب — دفتر دلتا ويافا" }, { name: "description", content: "المفوتر والمحصل والمتبقي للشركة المختارة وكشف كل صيدلية." },
-    { property: "og:title", content: "كشف الحساب" }, { property: "og:description", content: "ملخص المفوتر والمحصل والمتبقي." },
+    { title: "كشف الحساب — دفتر دلتا ويافا" }, { name: "description", content: "الفواتير والمحصل والمتبقي للشركة المختارة وكشف كل صيدلية." },
+    { property: "og:title", content: "كشف الحساب" }, { property: "og:description", content: "ملخص الفواتير والمحصل والمتبقي." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: Statement,
@@ -50,7 +50,7 @@ function Statement() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="إجمالي المفوتر" value={fmt(s.totalInvoiced)} tone="up" />
+        <Stat label="إجمالي الفواتير" value={fmt(s.totalInvoiced)} tone="up" />
         <Stat label="إجمالي المحصل" value={fmt(s.totalCollected)} tone="down" />
         <Stat label="المتبقي خارجاً" value={fmt(s.outstanding)} tone="main" />
       </div>
@@ -99,7 +99,7 @@ function Statement() {
                   <StatusPill status={status}>{status === "paid" ? "مدفوع" : status === "partial" ? "جزئي" : "متبقي"}</StatusPill>
                 </div>
                 <div className="mt-5 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                  <span>مفوتر<br /><b className="mt-1 block text-sm text-foreground tabular-nums">{fmt(p.totalInvoiced)}</b></span>
+                  <span>فواتير<br /><b className="mt-1 block text-sm text-foreground tabular-nums">{fmt(p.totalInvoiced)}</b></span>
                   <span>مسدد<br /><b className="mt-1 block text-sm text-foreground tabular-nums">{fmt(p.totalPaid)}</b></span>
                   <span>متبقي<br /><b className="mt-1 block text-sm text-debt tabular-nums">{fmt(p.remaining)}</b></span>
                 </div>

@@ -9,7 +9,7 @@ import { Card, EmptyState, Stat, btnCls, btnOutline } from "@/components/app/sta
 export const Route = createFileRoute("/_authenticated/pharmacies/$id")({
   head: () => ({ meta: [
     { title: "دفتر حساب الصيدلية — دفتر دلتا ويافا" },
-    { name: "description", content: "إجمالي المفوتر والسداد والمتبقي وحركات حساب الصيدلية." },
+    { name: "description", content: "إجمالي الفواتير والسداد والمتبقي وحركات حساب الصيدلية." },
     { property: "og:title", content: "دفتر حساب الصيدلية" },
     { property: "og:description", content: "حركات الفواتير والسدادات لحساب الصيدلية." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
@@ -41,7 +41,7 @@ function Ledger() {
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="إجمالي المفوتر" value={fmt(p.totalInvoiced)} tone="up" />
+        <Stat label="إجمالي الفواتير" value={fmt(p.totalInvoiced)} tone="up" />
         <Stat label="إجمالي السداد" value={fmt(p.totalPaid)} tone="down" />
         <Stat label="المتبقي" value={fmt(p.remaining)} tone="main" />
       </div>

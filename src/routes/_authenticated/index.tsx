@@ -78,7 +78,7 @@ function Pharmacies() {
                   <StatusPill status={accountStatus}>{accountStatus === "paid" ? "مدفوع" : accountStatus === "partial" ? "جزئي" : "متبقي"}</StatusPill>
                 </div>
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                  <div><dt>المفوتر</dt><dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">{fmt(p.totalInvoiced)}</dd></div>
+                  <div><dt>الفواتير</dt><dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">{fmt(p.totalInvoiced)}</dd></div>
                   <div><dt>المسدد</dt><dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">{fmt(p.totalPaid)}</dd></div>
                   <div><dt>المتبقي</dt><dd className="mt-1 text-sm font-extrabold text-debt tabular-nums">{fmt(p.remaining)}</dd></div>
                 </dl>
@@ -91,7 +91,7 @@ function Pharmacies() {
                 <thead className="bg-muted/70 text-xs text-muted-foreground">
                   <tr>
                     <th className="p-4 text-start font-bold">الصيدلية</th>
-                    <th className="p-4 text-start font-bold">المفوتر</th>
+                    <th className="p-4 text-start font-bold">الفواتير</th>
                     <th className="p-4 text-start font-bold">المسدد</th>
                     <th className="p-4 text-start font-bold">المتبقي</th>
                     <th className="p-4 text-start font-bold">الحالة</th>

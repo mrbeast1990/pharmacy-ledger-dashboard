@@ -6,12 +6,6 @@ import { fmt, type Pharmacy } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import { Card, StatusPill, btnCls, btnOutline, type AccountStatus } from "./states";
 
-const monthNames: Record<string, string> = {
-  "01": "يناير", "02": "فبراير", "03": "مارس", "04": "أبريل",
-  "05": "مايو", "06": "يونيو", "07": "يوليو", "08": "أغسطس",
-  "09": "سبتمبر", "10": "أكتوبر", "11": "نوفمبر", "12": "ديسمبر",
-};
-
 function accountStatus(pharmacy: Pharmacy): AccountStatus {
   if (pharmacy.remaining <= 0) return "paid";
   return pharmacy.totalPaid > 0 ? "partial" : "remaining";
@@ -30,27 +24,12 @@ export function Dashboard() {
   const entries = ledger.filter((entry) => pharmacyIds.has(entry.pharmacyId));
   const invoiceCount = entries.filter((entry) => entry.kind === "invoice").length;
 
-  const monthlyMap = new Map<string, { invoiced: number; collected: number }>();
-  for (const entry of entries) {
-    if (!entry.date) continue;
-    const key = entry.date.slice(0, 7);
-    const month = monthlyMap.get(key) ?? { invoiced: 0, collected: 0 };
-    if (entry.kind === "invoice") month.invoiced += entry.amount;
-    else month.collected += entry.amount;
-    monthlyMap.set(key, month);
-  }
-  const monthly = [...monthlyMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, values]) => {
-    const [year = "", month = ""] = key.split("-");
-    return { key, label: `${monthNames[month] ?? month} ${year}`, ...values };
-  });
-  const chartMax = Math.max(1, ...monthly.flatMap((month) => [month.invoiced, month.collected]));
-
   const topPharmacies = [...companyPharmacies].sort((a, b) => b.remaining - a.remaining).slice(0, 4);
   const maxOutstanding = Math.max(1, ...topPharmacies.map((pharmacy) => pharmacy.remaining));
   const recent = [...entries].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 5);
 
   const kpis = [
-    { label: "إجمالي المفوتر", value: fmt(summary.totalInvoiced), icon: FileText, debt: false },
+    { label: "إجمالي الفواتير", value: fmt(summary.totalInvoiced), icon: FileText, debt: false },
     { label: "إجمالي المحصل", value: fmt(summary.totalCollected), icon: WalletCards, debt: false },
     { label: "المتبقي", value: fmt(summary.outstanding), icon: TrendingUp, debt: true },
     { label: "عدد الفواتير", value: invoiceCount.toLocaleString("en-US"), icon: Receipt, debt: false },
@@ -87,41 +66,7 @@ export function Dashboard() {
         })}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.45fr_1fr]">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-extrabold">المفوتر مقابل المحصل</h2>
-              <p className="mt-1 text-xs text-muted-foreground">مقارنة شهرية بحركات الشركة الحالية</p>
-            </div>
-            <div className="flex gap-4 text-xs font-semibold text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary" />المفوتر</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-foreground/20" />المحصل</span>
-            </div>
-          </div>
-          {monthly.length ? (
-            <div className="mt-7 flex h-56 items-end gap-4 border-b border-border px-2 sm:gap-8" role="img" aria-label="رسم شهري للمفوتر والمحصل">
-              {monthly.map((month) => (
-                <div key={month.key} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                  <div className="flex flex-1 items-end justify-center gap-2 sm:gap-3">
-                    <div
-                      className="w-full max-w-10 rounded-t-lg bg-primary transition-opacity hover:opacity-80"
-                      style={{ height: `${Math.max(3, (month.invoiced / chartMax) * 100)}%` }}
-                      title={`المفوتر: ${fmt(month.invoiced)}`}
-                    />
-                    <div
-                      className="w-full max-w-10 rounded-t-lg bg-foreground/20 transition-opacity hover:opacity-70"
-                      style={{ height: `${Math.max(3, (month.collected / chartMax) * 100)}%` }}
-                      title={`المحصل: ${fmt(month.collected)}`}
-                    />
-                  </div>
-                  <p className="mt-3 truncate pb-3 text-center text-xs font-semibold text-muted-foreground">{month.label}</p>
-                </div>
-              ))}
-            </div>
-          ) : <p className="mt-8 rounded-xl bg-muted p-6 text-center text-sm text-muted-foreground">لا توجد حركات شهرية لعرضها.</p>}
-        </Card>
-
+      <div className="grid gap-5">
         <Card>
           <div className="flex items-center justify-between gap-3">
             <div>
