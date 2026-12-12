@@ -205,3 +205,26 @@
     break-inside: avoid;
   }
 }
+
+.ledger-print-host { display: none; }
+@media (width < 768px) {
+  .pharmacy-heading, .pharmacy-summary, .statement-controls { padding: 12px; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body:has(> .ledger-print-host) > :not(.ledger-print-host) { display: none !important; }
+  .ledger-print-host { display: block !important; font-size: 11pt; line-height: 1.7; }
+  .ledger-print-host .statement-table { table-layout: fixed; min-width: 0; width: 100%; }
+  .ledger-print-host th, .ledger-print-host td { padding: 6px; overflow-wrap: anywhere; border: 1px solid #aaa; }
+  .ledger-print-host thead { display: table-header-group; }
+  .ledger-print-host tfoot { display: table-row-group; }
+  .ledger-print-host table { break-inside: auto; border-collapse: collapse; }
+  .ledger-print-host tr { break-inside: avoid; }
+  .print-heading { margin-bottom: 8mm; border-bottom: 1px solid #aaa; padding-bottom: 4mm; }
+  .print-heading img { float: left; width: 18mm; height: 18mm; object-fit: contain; }
+  .print-heading h1 { font-size: 20pt; font-weight: 800; }
+  .print-heading h2 { font-size: 15pt; font-weight: 700; margin-top: 4mm; }
+  .receipt-details { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .receipt-details dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+  button, nav, aside { display: none !important; }
+}

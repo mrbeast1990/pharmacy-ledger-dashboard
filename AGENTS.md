@@ -34,3 +34,5 @@ use the editor.
 - Use the company-keyed shared PharmacyPicker in entry forms and the existing addPharmacy operation for inline creation, so company isolation and retry-safe persistence stay consistent with account creation.
 - Keep PWA registration in `src/lib/pwa.ts` with production, iframe, preview-host and `?sw=off` guards; generate the worker through VitePWA with static-only precaching and no runtime caches so HTML, auth and ledger data are never stored by it.
 - Show mobile account/transaction cards below the same 768px breakpoint as bottom navigation, using the unchanged company-filtered rows and formatters to preserve desktop behaviour and company isolation.
+- Start company snapshot reads alongside company settings inside the authenticated CompanyProvider; reuse company-keyed Query entries so authorization stays upstream and data never crosses companies.
+- Printed statements and receipts use PrintDocument's body portal and A4 stylesheet; aggregate period totals only and keep RPC running balances authoritative, with receipts sourced from the exact saved payment in a successful fresh snapshot.

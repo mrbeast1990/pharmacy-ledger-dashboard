@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { companies, type CompanyId, type CompanySettings } from "./domain";
 import { db, check } from "./supabase";
-import { downloadFile, saveCompanySettings } from "./data";
+import { downloadFile, saveCompanySettings, useSnapshot } from "./data";
 type SettingsMap = Record<CompanyId, CompanySettings>;
 type CtxT = {
   companyId: CompanyId;
@@ -14,6 +14,9 @@ const Ctx = createContext<CtxT | null>(null);
 export function CompanyProvider({ children }: { children: ReactNode }) {
   const [companyId, setCompanyId] = useState<CompanyId>("delta");
   const cache = useQueryClient();
+  // This provider mounts only after the existing owner check. Start the independent
+  // ledger read alongside settings; LedgerProvider shares this company-keyed query.
+  useSnapshot(companyId);
   const query = useQuery({
     queryKey: ["settings"],
     queryFn: async () => {

@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 vi.mock("@/lib/company", () => ({
-  useCompany: () => ({ companyId: state.companyId, company: companies[state.companyId] }),
+  useCompany: () => ({ companyId: state.companyId, company: companies[state.companyId], settings: { delta: {name: "دلتا الشمال"}, yafa: {name: "يافا"} } }),
 }));
 vi.mock("@/lib/data", () => ({
   calculateCommission: state.calculate,
@@ -95,5 +95,33 @@ describe("existing UI connected to real operations", () => {
     expect(submitted).toBeInstanceOf(FormData);
     expect((submitted as FormData).get("invoiceNumber")).toBeNull();
     expect(screen.queryByLabelText("رقم الفاتورة")).toBeNull();
+  });
+});
+
+
+describe("receipt after confirmed payment refresh", () => {
+  it("offers a receipt only after refresh, with the exact saved payment balance", async () => {
+    let complete: (value: unknown) => void = () => {};
+    state.refresh.mockImplementation(() => new Promise((resolve) => { complete = resolve; }));
+    state.create.mockResolvedValue(undefined);
+    const { container } = render(<EntryForm kind="payment" />);
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(state.refresh).toHaveBeenCalledWith("yafa"));
+    expect(screen.queryByRole("button", {name: "إصدار إيصال"})).toBeNull();
+    const id = state.create.mock.calls[0]?.[1];
+    complete({ pharmacies: [{id:"test-pharmacy",companyId:"yafa",name:"صيدلية",remaining:999}], ledger:[{id,pharmacyId:"test-pharmacy",kind:"payment",reference:"P1",date:"2026-12-01",amount:200,runningBalance:800}] });
+    await screen.findByRole("button", {name: "إصدار إيصال"});
+    expect(screen.getAllByText("الرصيد المتبقي بعد السداد: 800 د.ل")).toHaveLength(1);
+  });
+  it("keeps the stable request id and hides the receipt when refreshing fails", async () => {
+    state.create.mockResolvedValue(undefined);
+    state.refresh.mockRejectedValue(new Error("تعذّر تحديث الحساب"));
+    const {container} = render(<EntryForm kind="payment" />);
+    fireEvent.submit(container.querySelector("form")!);
+    await screen.findByText(/تعذّر تحديث الحساب/);
+    expect(screen.queryByRole("button", {name:"إصدار إيصال"})).toBeNull();
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(2));
+    expect(state.create.mock.calls[0]?.[1]).toBe(state.create.mock.calls[1]?.[1]);
   });
 });

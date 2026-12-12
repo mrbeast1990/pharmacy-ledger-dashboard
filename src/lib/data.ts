@@ -30,9 +30,10 @@ interface EntryRow {
   attachment_id: string | null;
   attachment_name: string | null;
 }
-export function useSnapshot(companyId: CompanyId) {
-  return useQuery({
+export function snapshotOptions(companyId: CompanyId) {
+  return {
     queryKey: ["snapshot", companyId],
+    staleTime: 1000,
     queryFn: async (): Promise<Snapshot> => {
       const { data, error } = await db().rpc("company_snapshot", { p_company: companyId });
       check(error);
@@ -63,11 +64,18 @@ export function useSnapshot(companyId: CompanyId) {
         summary: data.summary,
       };
     },
-  });
+  };
+}
+export function useSnapshot(companyId: CompanyId) {
+  return useQuery(snapshotOptions(companyId));
 }
 export function useRefresh() {
   const cache = useQueryClient();
-  return (companyId: CompanyId) => cache.invalidateQueries({ queryKey: ["snapshot", companyId] });
+  return async (companyId: CompanyId): Promise<Snapshot> => {
+    await cache.invalidateQueries({ queryKey: ["snapshot", companyId] });
+    // fetchQuery propagates refresh failures rather than returning an old cached balance.
+    return cache.fetchQuery({ ...snapshotOptions(companyId), staleTime: 1000 });
+  };
 }
 export async function addPharmacy(companyId: CompanyId, id: string, name: string) {
   const trimmed = name.trim();

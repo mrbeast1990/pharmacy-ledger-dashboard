@@ -46,7 +46,6 @@ function Statement() {
       <div>
         <p className="text-sm font-semibold text-primary">التقارير</p>
         <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">كشف حساب {company.name}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">ملخص مالي وكشف مستقل لكل صيدلية.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -63,7 +62,6 @@ function Statement() {
             </span>
             <div>
               <h2 className="font-extrabold">عمولة الجباية</h2>
-              <p className="mt-1 text-sm text-muted-foreground">5% من المبلغ المحصل خلال الفترة المختارة، عند الطلب فقط.</p>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
@@ -87,7 +85,6 @@ function Statement() {
       <section aria-labelledby="pharmacy-statements" className="space-y-4">
         <div>
           <h2 id="pharmacy-statements" className="text-xl font-extrabold">كشف على مستوى الصيدلية</h2>
-          <p className="mt-1 text-sm text-muted-foreground">افتح الدفتر لعرض الحركات والمراجع.</p>
         </div>
         {list.length === 0 ? <EmptyState title="لا توجد صيدليات لعرض كشفها" hint="أضف حساب صيدلية من الصفحة الرئيسية أولاً." /> : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => {

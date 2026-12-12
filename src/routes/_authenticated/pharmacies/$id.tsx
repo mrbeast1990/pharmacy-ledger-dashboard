@@ -1,12 +1,19 @@
 import { useLedger } from "@/lib/ledger-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowRight, ArrowUpLeft, FilePlus2, Plus } from "lucide-react";
+import { ArrowRight, FilePlus2, Plus } from "lucide-react";
 import { useCompany } from "@/lib/company";
-import { fmt } from "@/lib/domain";
+import { fmt, validDate } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
-import { Card, EmptyState, Stat, btnCls, btnOutline } from "@/components/app/states";
+import { statementPeriod } from "@/lib/statement";
+import { DateField } from "@/components/app/DateField";
+import { PrintButton, PrintDocument, PrintHeading } from "@/components/app/PrintDocument";
+import { Card, EmptyState, Field, btnCls, btnOutline } from "@/components/app/states";
 
 export const Route = createFileRoute("/_authenticated/pharmacies/$id")({
+  validateSearch: (s: Record<string, unknown>): { from?: string; to?: string } => ({
+    ...(typeof s["from"] === "string" && validDate(s["from"]) ? { from: s["from"] } : {}),
+    ...(typeof s["to"] === "string" && validDate(s["to"]) ? { to: s["to"] } : {}),
+  }),
   head: () => ({ meta: [
     { title: "دفتر حساب الصيدلية — دفتر دلتا ويافا" },
     { name: "description", content: "إجمالي الفواتير والسداد والمتبقي وحركات حساب الصيدلية." },
@@ -19,82 +26,81 @@ export const Route = createFileRoute("/_authenticated/pharmacies/$id")({
 
 function Ledger() {
   const { id } = Route.useParams();
-  const { companyId, company } = useCompany();
+  const { from = "", to = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { companyId, company, settings } = useCompany();
   const { pharmacies, ledger } = useLedger();
   const p = pharmacies.find((x) => x.id === id && x.companyId === companyId);
-  if (!p) return <EmptyState title={`هذا الحساب غير موجود في ${company.name}`} hint="لكل شركة حساباتها المستقلة." action={<Link to="/" className={btnOutline}>العودة للحسابات</Link>} />;
-  const rows = ledger.filter((e) => e.pharmacyId === p.id);
+  if (!p) return <EmptyState title={`هذا الحساب غير موجود في ${company.name}`} action={<Link to="/" className={btnOutline}>العودة للحسابات</Link>} />;
+  const allRows = ledger.filter((e) => e.pharmacyId === p.id);
+  const invalidPeriod = Boolean(from && to && from > to);
+  const period = statementPeriod(allRows, from, to);
+  const rows = invalidPeriod ? [] : period.rows;
+  const periodLabel = !from && !to ? "كل الحركات" : `${from ? formatDate(from) : "بداية الحساب"} — ${to ? formatDate(to) : "آخر حركة"}`;
+  const totals = from || to ? [period.invoiced, period.paid, period.closing] : [p.totalInvoiced, p.totalPaid, p.remaining];
+  function changePeriod(key: "from" | "to", value: string) {
+    void navigate({ to: ".", search: (previous) => ({ ...previous, [key]: value || undefined }), replace: true });
+  }
+  const table = <table className="statement-table w-full text-sm">
+    <thead className="bg-muted/70 text-xs text-muted-foreground"><tr>
+      {["التاريخ", "المرجع", "نوع الحركة", "المدين", "الدائن", "الرصيد المتتابع"].map((label) => <th key={label} className="p-3 text-start font-bold">{label}</th>)}
+    </tr></thead>
+    <tbody>
+      <tr className="border-t border-border/70"><td colSpan={5} className="p-3">الرصيد الافتتاحي</td><td className="p-3 tabular-nums">{fmt(period.opening)}</td></tr>
+      {rows.map((e) => <tr key={e.id} className="border-t border-border/70 transition hover:bg-muted/45">
+        <td className="p-3 tabular-nums">{formatDate(e.date)}</td>
+        <td className="p-3 font-semibold"><bdi>{e.reference}</bdi></td>
+        <td className="p-3">{e.kind === "invoice" ? "فاتورة" : "سداد"}</td>
+        <td className="p-3 tabular-nums">{e.kind === "invoice" ? fmt(e.amount) : "—"}</td>
+        <td className="p-3 tabular-nums">{e.kind === "payment" ? fmt(e.amount) : "—"}</td>
+        <td className="p-3 tabular-nums">{fmt(e.runningBalance)}</td>
+      </tr>)}
+    </tbody>
+    <tfoot><tr className="border-t border-border font-bold"><td colSpan={3} className="p-3">الإجماليات</td>
+      <td className="p-3 tabular-nums">{fmt(totals[0] ?? 0)}</td><td className="p-3 tabular-nums">{fmt(totals[1] ?? 0)}</td><td className="p-3 tabular-nums">{fmt(totals[2] ?? 0)}</td>
+    </tr></tfoot>
+  </table>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition hover:text-primary"><ArrowRight className="h-4 w-4" aria-hidden="true" />العودة إلى الحسابات</Link>
-      <Card className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-primary">دفتر الصيدلية</p>
-          <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{p.name}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">حساب مستقل لدى {company.name}</p>
-        </div>
+      <Card className="pharmacy-heading flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="text-xl font-extrabold sm:text-3xl">{p.name}</h1><p className="mt-1 text-sm text-muted-foreground">{company.name}</p></div>
         <div className="flex flex-wrap gap-2">
           <Link to="/invoices/new" search={{ pharmacy: p.id }} className={btnCls}><Plus className="h-4 w-4" aria-hidden="true" />فاتورة</Link>
           <Link to="/payments/new" search={{ pharmacy: p.id }} className={btnOutline}><Plus className="h-4 w-4" aria-hidden="true" />سداد</Link>
         </div>
       </Card>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="إجمالي الفواتير" value={fmt(p.totalInvoiced)} tone="up" />
-        <Stat label="إجمالي السداد" value={fmt(p.totalPaid)} tone="down" />
-        <Stat label="المتبقي" value={fmt(p.remaining)} tone="main" />
-      </div>
-
-      {rows.length === 0 ? <EmptyState title="لا توجد حركات بعد" hint="سجّل فاتورة أو سداداً ليظهر هنا." /> : (
-        <Card className="overflow-hidden p-0">
-          <div className="border-b border-border/70 p-5 sm:px-6">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold"><FilePlus2 className="h-5 w-5 text-primary" aria-hidden="true" />حركات الحساب</h2>
-            <p className="mt-1 text-xs text-muted-foreground">الفاتورة تزيد المطلوب، والسداد يخفضه.</p>
+      <Card className="pharmacy-summary">
+        <dl className="grid grid-cols-3 gap-2 sm:gap-5" aria-label="ملخص حساب الصيدلية">
+          {["إجمالي الفواتير", "إجمالي السداد", "المتبقي"].map((label, i) => <div key={label} className="min-w-0">
+            <dt className="text-[11px] font-semibold text-muted-foreground sm:text-sm">{label}</dt>
+            <dd className={`mt-1 break-words text-sm font-extrabold tabular-nums sm:text-2xl ${i === 2 ? "text-debt" : "text-foreground"}`}>{fmt(totals[i] ?? 0)}</dd>
+          </div>)}
+        </dl>
+      </Card>
+      <Card className="statement-controls">
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <Field label="من تاريخ"><DateField value={from} onChange={(value) => changePeriod("from", value)} /></Field>
+          <Field label="إلى تاريخ"><DateField value={to} onChange={(value) => changePeriod("to", value)} /></Field>
+          <div className="col-span-2 sm:col-span-1"><PrintButton disabled={invalidPeriod} /></div>
+        </div>
+        {invalidPeriod && <p role="alert" className="mt-2 text-sm text-destructive">يجب أن يكون تاريخ البداية قبل تاريخ النهاية أو مساوياً له.</p>}
+      </Card>
+      <Card className="overflow-hidden p-0">
+        <div className="border-b border-border/70 p-3 sm:p-5"><h2 className="flex items-center gap-2 text-lg font-extrabold"><FilePlus2 className="h-5 w-5 text-primary" aria-hidden="true" />حركات الحساب</h2></div>
+        {rows.length === 0 && <p className="p-4 text-sm text-muted-foreground">لا توجد حركات في هذه الفترة.</p>}
+        <ul className="space-y-3 bg-background p-3 md:hidden" aria-label="حركات الحساب">{rows.map((e) => <li key={e.id} className="space-y-2 rounded-xl border border-border/70 bg-card p-3 shadow-card">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2"><span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs font-bold">{e.kind === "invoice" ? "فاتورة" : "سداد"}</span>
+              <span className="truncate font-semibold">{e.kind === "invoice" ? <Link to="/invoices/$id" params={{ id: e.id }} className="text-primary">{e.reference}</Link> : e.reference}</span></div>
+            <span className="font-extrabold tabular-nums">{fmt(e.amount)}</span>
           </div>
-          <ul className="space-y-3 bg-background p-3 md:hidden print:hidden" aria-label="حركات الحساب">{rows.map((e) => {
-            const inv = e.kind === "invoice";
-            return (
-              <li key={e.id} className="space-y-2 rounded-2xl border border-border/70 bg-card p-4 shadow-card">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="inline-flex shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-foreground">{inv ? "فاتورة" : "سداد"}</span>
-                    <span className="min-w-0 truncate font-semibold">{inv ? <Link to="/invoices/$id" params={{ id: e.id }} className="text-primary">{e.reference}</Link> : e.reference}</span>
-                  </div>
-                  <span className="font-extrabold tabular-nums">{fmt(e.amount)}</span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className={`inline-flex items-center gap-1.5 font-semibold ${inv ? "text-foreground" : "text-success"}`}>{inv ? <ArrowUpLeft className="h-4 w-4" aria-hidden="true" /> : <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />}{inv ? "يزيد المطلوب" : "يخفض المطلوب"}</span>
-                  <span className="text-muted-foreground tabular-nums"><time>{formatDate(e.date)}</time>{e.runningBalance != null ? <> · الرصيد المتتابع*: {fmt(e.runningBalance)}</> : null}</span>
-                </div>
-              </li>
-            );
-          })}</ul>
-          <div className="hidden overflow-x-auto md:block print:block">
-            <table className="w-full min-w-[880px] text-sm">
-              <thead className="bg-muted/70 text-xs text-muted-foreground"><tr>
-                <th className="p-4 text-start font-bold">النوع</th><th className="p-4 text-start font-bold">المرجع</th><th className="p-4 text-start font-bold">المبلغ</th>
-                <th className="p-4 text-start font-bold">الأثر على الرصيد</th><th className="p-4 text-start font-bold">التاريخ*</th><th className="p-4 text-start font-bold">الرصيد المتتابع*</th></tr></thead>
-              <tbody>{rows.map((e) => {
-                const inv = e.kind === "invoice";
-                return (
-                  <tr key={e.id} className="border-t border-border/70 transition hover:bg-muted/45">
-                    <td className="p-4"><span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-foreground">{inv ? "فاتورة" : "سداد"}</span></td>
-                    <td className="p-4 font-semibold">{inv ? <Link to="/invoices/$id" params={{ id: e.id }} className="text-primary underline-offset-4 hover:underline">{e.reference}</Link> : e.reference}</td>
-                    <td className="p-4 font-extrabold tabular-nums">{fmt(e.amount)}</td>
-                    <td className={`p-4 font-semibold ${inv ? "text-foreground" : "text-success"}`}>
-                      <span className="inline-flex items-center gap-1.5">{inv ? <ArrowUpLeft className="h-4 w-4" aria-hidden="true" /> : <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />}{inv ? "يزيد المطلوب" : "يخفض المطلوب"}</span>
-                    </td>
-                    <td className="p-4 text-muted-foreground tabular-nums"><time>{formatDate(e.date)}</time></td>
-                    <td className="p-4 text-muted-foreground tabular-nums">{e.runningBalance != null ? fmt(e.runningBalance) : "—"}</td>
-                  </tr>
-                );
-              })}</tbody>
-            </table>
-          </div>
-          <p className="border-t border-border/70 p-4 text-xs leading-5 text-muted-foreground">* التاريخ والرصيد المتتابع تنظيم مقترح لم يُعتمد بعد.</p>
-        </Card>
-      )}
+          <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground tabular-nums"><time>{formatDate(e.date)}</time><span>الرصيد المتتابع: {fmt(e.runningBalance)}</span></div>
+        </li>)}</ul>
+        <div className="hidden overflow-x-auto md:block">{table}</div>
+      </Card>
+      {!invalidPeriod && <PrintDocument><PrintHeading settings={settings[companyId]} title="كشف حساب الصيدلية" pharmacy={p.name} period={periodLabel} />{table}</PrintDocument>}
     </div>
   );
 }
